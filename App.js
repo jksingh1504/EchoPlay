@@ -7,6 +7,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
 import * as Picker from 'expo-document-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 
 const C = {
   bg: '#090910', surface: '#12121D', surface2: '#191927', surface3: '#222235',
@@ -43,6 +45,19 @@ function EmptyState({ icon, title, subtitle, action, onAction }) {
       <Ionicons name="add" color={C.text} size={18} /><Text style={styles.outlineButtonText}>{action}</Text>
     </Pressable> : null}
   </View>;
+}
+
+
+function GlassSurface({ children, style, intensity = 48 }) {
+  return (
+    <View style={[styles.glassSurface, style]}>
+      <BlurView intensity={intensity} tint="dark" experimentalBlurMethod="dimezisBlurView" style={StyleSheet.absoluteFill} />
+      <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.17)', 'rgba(255,255,255,0.035)', 'rgba(116,75,190,0.10)']} locations={[0, 0.38, 1]} style={StyleSheet.absoluteFill} />
+      <View pointerEvents="none" style={styles.glassRefractionRim} />
+      <View pointerEvents="none" style={styles.glassTopHighlight} />
+      {children}
+    </View>
+  );
 }
 
 export default function App() {
@@ -180,7 +195,7 @@ export default function App() {
         <View><Eyebrow>YOUR SOUND, YOUR SPACE</Eyebrow><Text style={styles.pageTitle}>Good vibes only.</Text></View>
         <View style={styles.avatar}><Ionicons name="headset" size={21} color={C.purple} /></View>
       </View>
-      <View style={styles.heroCard}>
+      <GlassSurface style={styles.heroCard} intensity={58}>
         <View style={styles.heroGlow} />
         <View style={styles.heroTop}><View style={styles.liveDot} /><Text style={styles.heroTag}>MADE FOR YOUR MOMENTS</Text></View>
         <Text style={styles.heroTitle}>Every mood.{ '\n' }Every moment.</Text>
@@ -189,7 +204,7 @@ export default function App() {
           <Text style={styles.primaryButtonText}>Explore music</Text><Ionicons name="arrow-forward" size={17} color="#160D27" />
         </Pressable>
         <View style={styles.heroDisc}><View style={styles.discInner}><Ionicons name="musical-notes" size={38} color="#E9DFFF" /></View></View>
-      </View>
+      </GlassSurface>
       <View style={styles.quickActions}>
         <Pressable style={styles.quickCard} onPress={importAudio}>
           <View style={[styles.quickIcon, { backgroundColor: 'rgba(167,139,250,0.16)' }]}><Ionicons name="cloud-upload-outline" size={22} color={C.purple} /></View>
@@ -212,14 +227,14 @@ export default function App() {
       <Eyebrow>FIND YOUR NEXT FAVOURITE</Eyebrow>
       <Text style={styles.pageTitle}>Search</Text>
       <Text style={styles.pageSubtitle}>Look up tracks, artists and mixes on YouTube.</Text>
-      <View style={styles.searchBox}>
+      <GlassSurface style={styles.searchBox} intensity={52}>
         <Ionicons name="search" color={C.purple} size={21} />
         <TextInput value={query} onChangeText={setQuery} onSubmitEditing={search}
           placeholder="What do you want to hear?" placeholderTextColor={C.muted}
           returnKeyType="search" style={styles.searchInput} />
         {query.length > 0 ? <IconButton name="close-circle" color={C.muted} onPress={() => { setQuery(''); setResults([]); }} /> : null}
         <Pressable onPress={search} style={styles.searchSubmit}><Ionicons name="arrow-forward" color="#160D27" size={19} /></Pressable>
-      </View>
+      </GlassSurface>
       {busy ? <View style={styles.loading}><Ionicons name="musical-notes" size={24} color={C.purple} /><Text style={styles.loadingText}>Finding your sound…</Text></View> :
         results.length ? <><SectionTitle title="Search results" /><Text style={styles.resultHint}>Tap a result to open it on YouTube.</Text>{results.map(renderYoutube)}</> :
         <View style={styles.searchPrompt}><View style={styles.searchArt}><Ionicons name="sparkles" size={38} color={C.purple} /></View><Text style={styles.emptyTitle}>A world of music awaits</Text><Text style={styles.emptySubtitle}>Search YouTube to discover videos, live sessions and mixes.</Text></View>}
@@ -229,17 +244,17 @@ export default function App() {
   const renderLibrary = () => (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
       <Eyebrow>ALL YOUR AUDIO IN ONE PLACE</Eyebrow><Text style={styles.pageTitle}>Your library</Text>
-      <View style={styles.librarySummary}>
+      <GlassSurface style={styles.librarySummary} intensity={58}>
         <View><Text style={styles.summaryNumber}>{library.length}</Text><Text style={styles.summaryLabel}>SAVED TRACKS</Text></View>
         <View style={styles.summaryDivider} />
         <View><Text style={styles.summaryNumber}>{history.length}</Text><Text style={styles.summaryLabel}>RECENT PLAYS</Text></View>
         <View style={styles.summaryDisc}><Ionicons name="disc-outline" size={35} color={C.purple} /></View>
-      </View>
-      <Pressable style={styles.importBanner} onPress={importAudio}>
+      </GlassSurface>
+      <GlassSurface style={styles.importBanner} intensity={48}><Pressable onPress={importAudio} style={styles.glassCardPressable}>
         <View style={styles.importIcon}><Ionicons name="add" color={C.text} size={24} /></View>
         <View style={{ flex: 1 }}><Text style={styles.quickTitle}>Add your music</Text><Text style={styles.trackSubtitle}>Import audio files from your device</Text></View>
         <Ionicons name="chevron-forward" color={C.muted} size={20} />
-      </Pressable>
+      </Pressable></GlassSurface>
       <SectionTitle title="All tracks" />
       {library.length ? library.map((item, i) => renderTrack(item, i)) :
         <EmptyState icon="albums-outline" title="Your library is waiting" subtitle="Bring your favourite audio files together in one place." action="Import audio" onAction={importAudio} />}
@@ -303,6 +318,10 @@ export default function App() {
 
   return (
     <SafeAreaView style={styles.root}>
+      <LinearGradient pointerEvents="none" colors={['#28143F', '#111126', '#080D22', '#170E2B']} locations={[0, 0.34, 0.72, 1]} style={StyleSheet.absoluteFill} />
+      <View pointerEvents="none" style={styles.ambientViolet} />
+      <View pointerEvents="none" style={styles.ambientBlue} />
+      <View pointerEvents="none" style={styles.ambientPink} />
       <StatusBar barStyle="light-content" backgroundColor={C.bg} />
       {full && track ? renderPlayer() : <>
         <View style={styles.topBar}>
@@ -315,13 +334,13 @@ export default function App() {
         <Animated.View style={{ flex: 1, opacity: tabAnim, transform: [{ scale: tabAnim }] }}>
           {tab === 'Home' ? renderHome() : tab === 'Search' ? renderSearch() : tab === 'Library' ? renderLibrary() : renderHistory()}
         </Animated.View>
-        {track ? <Pressable style={styles.miniPlayer} onPress={() => setFull(true)}>
+        {track ? <GlassSurface style={styles.miniPlayer} intensity={62}><Pressable style={styles.glassCardPressable} onPress={() => setFull(true)}>
           <View style={styles.miniArtwork}><Ionicons name="musical-notes" color={C.purple} size={19} /></View>
           <View style={styles.trackMeta}><Text numberOfLines={1} style={styles.miniTitle}>{track.title}</Text><Text style={styles.miniSubtitle}>Now playing · Local audio</Text></View>
           <IconButton name={status.playing ? 'pause' : 'play'} size={22} onPress={togglePlayback} />
           <IconButton name="chevron-up" color={C.muted} onPress={() => setFull(true)} />
-        </Pressable> : null}
-        <View style={styles.navDock}>
+        </Pressable></GlassSurface> : null}
+        <GlassSurface style={styles.navDock} intensity={72}>
           {navItems.map(item => {
             const selected = tab === item.name;
             return <Pressable key={item.name} onPress={() => changeTab(item.name)} style={[styles.navItem, selected && styles.navItemActive]}>
@@ -330,13 +349,21 @@ export default function App() {
             </Pressable>;
           })}
         </View>
+        </GlassSurface>
       </>}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bg },
+  root: { flex: 1, backgroundColor: '#090817' },
+  ambientViolet: { position: 'absolute', width: 310, height: 310, borderRadius: 155, backgroundColor: 'rgba(153,70,220,0.22)', top: 55, left: -155 },
+  ambientBlue: { position: 'absolute', width: 300, height: 380, borderRadius: 190, backgroundColor: 'rgba(38,88,210,0.18)', right: -175, top: 300 },
+  ambientPink: { position: 'absolute', width: 230, height: 230, borderRadius: 115, backgroundColor: 'rgba(224,73,190,0.13)', right: -105, top: 70 },
+  glassSurface: { overflow: 'hidden', backgroundColor: 'rgba(35,27,59,0.25)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.20)' },
+  glassRefractionRim: { ...StyleSheet.absoluteFillObject, borderWidth: 6, borderColor: 'rgba(255,255,255,0.075)', borderRadius: 22 },
+  glassTopHighlight: { position: 'absolute', top: 0, left: 18, right: 18, height: 1, backgroundColor: 'rgba(255,255,255,0.42)' },
+  glassCardPressable: { flex: 1 },
   topBar: { height: 62, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   brandMark: { width: 31, height: 31, borderRadius: 11, backgroundColor: C.purple, alignItems: 'center', justifyContent: 'center' },
@@ -349,7 +376,7 @@ const styles = StyleSheet.create({
   pageTitle: { color: C.text, fontSize: 29, fontWeight: '800', letterSpacing: -1.1, marginTop: 5 },
   pageSubtitle: { color: C.muted, fontSize: 13, marginTop: 5, lineHeight: 19 },
   avatar: { width: 43, height: 43, borderRadius: 16, backgroundColor: C.surface2, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
-  heroCard: { minHeight: 236, borderRadius: 27, padding: 22, backgroundColor: '#30204F', overflow: 'hidden', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(202,176,255,0.18)' },
+  heroCard: { minHeight: 236, borderRadius: 27, padding: 22, backgroundColor: 'rgba(82,48,126,0.24)', overflow: 'hidden', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(229,208,255,0.30)' },
   heroGlow: { position: 'absolute', width: 210, height: 210, borderRadius: 105, backgroundColor: '#8B5CF6', opacity: 0.25, right: -45, top: -60 },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.green },
@@ -361,7 +388,7 @@ const styles = StyleSheet.create({
   heroDisc: { position: 'absolute', right: -22, bottom: -23, width: 165, height: 165, borderRadius: 83, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(13,8,27,0.28)' },
   discInner: { width: 112, height: 112, borderRadius: 56, borderWidth: 17, borderColor: 'rgba(214,195,255,0.25)', backgroundColor: '#65439A', alignItems: 'center', justifyContent: 'center' },
   quickActions: { flexDirection: 'row', gap: 11 },
-  quickCard: { flex: 1, minHeight: 116, backgroundColor: C.surface, borderRadius: 20, padding: 14, borderWidth: 1, borderColor: C.line },
+  quickCard: { flex: 1, minHeight: 116, backgroundColor: 'rgba(255,255,255,0.055)', borderRadius: 20, padding: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)' },
   quickIcon: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
   quickTitle: { color: C.text, fontSize: 13, fontWeight: '700' },
   quickCopy: { color: C.muted, fontSize: 11, marginTop: 4 },
@@ -383,7 +410,7 @@ const styles = StyleSheet.create({
   emptySubtitle: { color: C.muted, fontSize: 11, lineHeight: 17, textAlign: 'center', marginTop: 6, maxWidth: 250 },
   outlineButton: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 13, borderWidth: 1, borderColor: 'rgba(167,139,250,0.45)', paddingHorizontal: 13, paddingVertical: 9, marginTop: 16 },
   outlineButtonText: { color: C.text, fontSize: 11, fontWeight: '700' },
-  searchBox: { minHeight: 57, borderRadius: 18, backgroundColor: C.surface2, borderWidth: 1, borderColor: 'rgba(167,139,250,0.32)', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, gap: 9 },
+  searchBox: { minHeight: 57, borderRadius: 18, backgroundColor: 'rgba(31,25,55,0.22)', borderWidth: 1, borderColor: 'rgba(211,183,255,0.30)', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, gap: 9 },
   searchInput: { flex: 1, color: C.text, fontSize: 13, paddingVertical: 13 },
   searchSubmit: { width: 35, height: 35, borderRadius: 12, backgroundColor: C.purple, alignItems: 'center', justifyContent: 'center' },
   searchPrompt: { alignItems: 'center', paddingTop: 54, paddingHorizontal: 20 },
@@ -393,21 +420,21 @@ const styles = StyleSheet.create({
   youtubeThumb: { width: 105, height: 62, borderRadius: 11, backgroundColor: C.surface2 },
   loading: { alignItems: 'center', gap: 10, padding: 35 },
   loadingText: { color: C.muted, fontSize: 12 },
-  librarySummary: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#241B39', borderRadius: 21, padding: 18, borderWidth: 1, borderColor: 'rgba(167,139,250,0.18)' },
+  librarySummary: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(88,57,130,0.24)', borderRadius: 21, padding: 18, borderWidth: 1, borderColor: 'rgba(222,196,255,0.25)' },
   summaryNumber: { color: C.text, fontSize: 26, fontWeight: '800' },
   summaryLabel: { color: '#C5B5E6', fontSize: 9, letterSpacing: 1.2, marginTop: 3, fontWeight: '700' },
   summaryDivider: { height: 39, width: 1, backgroundColor: 'rgba(255,255,255,0.14)', marginHorizontal: 22 },
   summaryDisc: { marginLeft: 'auto', width: 51, height: 51, borderRadius: 18, backgroundColor: 'rgba(167,139,250,0.14)', alignItems: 'center', justifyContent: 'center' },
-  importBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.surface, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: C.line },
+  importBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.055)', padding: 14, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
   importIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#65439A', alignItems: 'center', justifyContent: 'center' },
   historyHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  miniPlayer: { flexDirection: 'row', alignItems: 'center', gap: 9, marginHorizontal: 13, marginBottom: 10, padding: 9, backgroundColor: '#242039', borderRadius: 17, borderWidth: 1, borderColor: 'rgba(167,139,250,0.28)' },
+  miniPlayer: { flexDirection: 'row', alignItems: 'center', gap: 9, marginHorizontal: 13, marginBottom: 10, padding: 9, backgroundColor: 'rgba(54,42,83,0.34)', borderRadius: 17, borderWidth: 1, borderColor: 'rgba(226,205,255,0.30)' },
   miniArtwork: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#3B2C5D', alignItems: 'center', justifyContent: 'center' },
   miniTitle: { color: C.text, fontSize: 11, fontWeight: '700' },
   miniSubtitle: { color: C.purple, fontSize: 9, marginTop: 3 },
-  navDock: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', justifyContent: 'space-around', backgroundColor: '#191724', borderRadius: 23, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', padding: 6, paddingHorizontal: 10, marginHorizontal: 22, marginTop: 2, marginBottom: Platform.OS === 'android' ? 9 : 5, minHeight: 57, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 15, shadowOffset: { width: 0, height: 5 }, elevation: 12 },
+  navDock: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', justifyContent: 'space-around', backgroundColor: 'rgba(30,25,49,0.32)', borderRadius: 23, borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)', padding: 6, paddingHorizontal: 10, marginHorizontal: 22, marginTop: 2, marginBottom: Platform.OS === 'android' ? 9 : 5, minHeight: 57, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 15, shadowOffset: { width: 0, height: 5 }, elevation: 12 },
   navItem: { flex: 1, minWidth: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 10, paddingHorizontal: 10, borderRadius: 17 },
-  navItemActive: { backgroundColor: '#6D4AA3' },
+  navItemActive: { backgroundColor: 'rgba(181,130,255,0.34)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
   navLabel: { color: C.text, fontSize: 11, fontWeight: '700' },
   playerScreen: { flex: 1, paddingHorizontal: 25, paddingTop: 14, paddingBottom: 20, justifyContent: 'space-between' },
   playerHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
