@@ -341,6 +341,7 @@ export default function App() {
           <IconButton name="chevron-up" color={C.muted} onPress={() => setFull(true)} />
         </Pressable></GlassSurface> : null}
         <GlassSurface style={styles.navDock} intensity={72}>
+          <View style={styles.navDockContent}>
           {navItems.map(item => {
             const selected = tab === item.name;
             return <Pressable key={item.name} onPress={() => changeTab(item.name)} style={[styles.navItem, selected && styles.navItemActive]}>
@@ -348,7 +349,7 @@ export default function App() {
               {selected ? <Text style={styles.navLabel}>{item.name}</Text> : null}
             </Pressable>;
           })}
-        </View>
+          </View>
         </GlassSurface>
       </>}
     </SafeAreaView>
@@ -363,7 +364,8 @@ const styles = StyleSheet.create({
   glassSurface: { overflow: 'hidden', backgroundColor: 'rgba(35,27,59,0.25)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.20)' },
   glassRefractionRim: { ...StyleSheet.absoluteFillObject, borderWidth: 6, borderColor: 'rgba(255,255,255,0.075)', borderRadius: 22 },
   glassTopHighlight: { position: 'absolute', top: 0, left: 18, right: 18, height: 1, backgroundColor: 'rgba(255,255,255,0.42)' },
-  glassCardPressable: { flex: 1 },
+  glassCardPressable: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  navDockContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', padding: 6, paddingHorizontal: 10, minHeight: 57 },
   topBar: { height: 62, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   brandMark: { width: 31, height: 31, borderRadius: 11, backgroundColor: C.purple, alignItems: 'center', justifyContent: 'center' },
@@ -432,7 +434,7 @@ const styles = StyleSheet.create({
   miniArtwork: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#3B2C5D', alignItems: 'center', justifyContent: 'center' },
   miniTitle: { color: C.text, fontSize: 11, fontWeight: '700' },
   miniSubtitle: { color: C.purple, fontSize: 9, marginTop: 3 },
-  navDock: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', justifyContent: 'space-around', backgroundColor: 'rgba(30,25,49,0.32)', borderRadius: 23, borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)', padding: 6, paddingHorizontal: 10, marginHorizontal: 22, marginTop: 2, marginBottom: Platform.OS === 'android' ? 9 : 5, minHeight: 57, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 15, shadowOffset: { width: 0, height: 5 }, elevation: 12 },
+  navDock: { alignSelf: 'center', borderRadius: 23, marginHorizontal: 22, marginTop: 2, marginBottom: Platform.OS === 'android' ? 9 : 5, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 15, shadowOffset: { width: 0, height: 5 }, elevation: 12 },
   navItem: { flex: 1, minWidth: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 10, paddingHorizontal: 10, borderRadius: 17 },
   navItemActive: { backgroundColor: 'rgba(181,130,255,0.34)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
   navLabel: { color: C.text, fontSize: 11, fontWeight: '700' },
