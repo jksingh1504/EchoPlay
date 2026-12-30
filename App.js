@@ -1,37 +1,435 @@
-import React,{useState,useEffect} from 'react';
-import {View,Text,TextInput,Pressable,ScrollView,Image,Alert,Linking,StyleSheet,SafeAreaView,StatusBar} from 'react-native';
-import {Ionicons} from '@expo/vector-icons';
-import {useAudioPlayer,useAudioPlayerStatus,setAudioModeAsync} from 'expo-audio';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  View, Text, TextInput, Pressable, ScrollView, Image, Alert, Linking,
+  StyleSheet, SafeAreaView, StatusBar, Animated, Easing, Platform
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
 import * as Picker from 'expo-document-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-const C={bg:'#101018',panel:'#1c1c29',accent:'#a78bfa',muted:'#a5a4b8',white:'#f7f5ff'};
-const key="AIzaSyAHe93HIfZsnrtcf4g86Pby5m2tI_GGzIE";
-export default function App(){
- const [tab,T]=useState('Home'),[query,Q]=useState(''),[results,R]=useState([]),[busy,B]=useState(false),[library,L]=useState([]),[history,H]=useState([]),[track,S]=useState(null),[full,F]=useState(false),[speed,V]=useState(1),[timer,Z]=useState(null);
- const player=useAudioPlayer(null,{updateInterval:500}); const status=useAudioPlayerStatus(player);
- useEffect(()=>{setAudioModeAsync({playsInSilentMode:true,shouldPlayInBackground:true,interruptionMode:'doNotMix'}).catch(console.warn); AsyncStorage.multiGet(['library','history']).then(a=>{try{L(JSON.parse(a[0][1]||'[]'));H(JSON.parse(a[1][1]||'[]'));}catch{}});},[]);
- useEffect(()=>{if(timer===null)return;const t=setTimeout(()=>{player.pause();Z(null);},timer*60000);return()=>clearTimeout(t);},[timer]);
- const save=(name,list,set)=>{set(list);AsyncStorage.setItem(name,JSON.stringify(list));};
- const play=(item)=>{S(item);player.replace({uri:item.uri});player.setActiveForLockScreen(true,{title:item.title,artist:'Local audio'});player.play();save('history',[item,...history.filter(x=>x.uri!==item.uri)].slice(0,50),H);};
- const importAudio=async()=>{try{const r=await Picker.getDocumentAsync({type:'audio/*',copyToCacheDirectory:true});if(r.canceled)return;const a=r.assets[0];const item={title:a.name,uri:a.uri};save('library',[item,...library],L);play(item);}catch(e){Alert.alert('Import failed',String(e));}};
- const search=async()=>{if(!query.trim())return;if(!key){Alert.alert('API key required','Add EXPO_PUBLIC_YOUTUBE_API_KEY to .env and restart Expo.');return;} B(true);try{const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=25&q='+encodeURIComponent(query)+'&key='+encodeURIComponent(key));const j=await r.json();if(!r.ok)throw Error(j.error?.message||'Search failed');R(j.items||[]);}catch(e){Alert.alert('Search failed',String(e));}finally{B(false);}};
- const openVideo=(id)=>Linking.openURL('https://www.youtube.com/watch?v='+id);
- const btn=(icon,fn,size=24)=> <Pressable onPress={fn} style={{padding:8}}><Ionicons name={icon} size={size} color={C.white}/></Pressable>;
- const label=(s,size=16,color=C.white)=> <Text style={{fontSize:size,color,fontWeight:size>20?'700':'500'}}>{s}</Text>;
- const itemRow=(x,i)=> <Pressable key={x.uri+i} onPress={()=>play(x)} style={s.row}><Ionicons name="musical-notes" size={25} color={C.accent}/><View style={{flex:1}}>{label(x.title)}</View>{btn('play',()=>play(x))}</Pressable>;
- const youtubeRow=(x,i)=> <Pressable key={x.id?.videoId||i} onPress={()=>openVideo(x.id.videoId)} style={s.row}><Image source={{uri:x.snippet.thumbnails?.medium?.url}} style={{width:100,height:58,borderRadius:9}}/><View style={{flex:1}}><Text numberOfLines={2} style={{color:C.white,fontWeight:'600'}}>{x.snippet.title}</Text><Text style={{color:C.muted,fontSize:12}}>{x.snippet.channelTitle}</Text></View><Ionicons name="open-outline" color={C.muted} size={19}/></Pressable>;
- const seek=(delta)=>player.seekTo(Math.max(0,Math.min(status.duration||0,(status.currentTime||0)+delta)));
- return <SafeAreaView style={s.root}><StatusBar barStyle="light-content" backgroundColor={C.bg}/>
- {full&&track?<View style={{flex:1,padding:24,justifyContent:'space-around'}}><View style={s.row}>{btn('chevron-down',()=>F(false))}{label('Now playing',22)}</View><View style={{height:260,borderRadius:28,backgroundColor:'#35275b',alignItems:'center',justifyContent:'center'}}><Ionicons name="musical-notes" size={90} color={C.accent}/></View>{label(track.title,26)}{label(Math.floor(status.currentTime||0)+'s / '+Math.floor(status.duration||0)+'s',14,C.muted)}<View style={{flexDirection:'row',justifyContent:'space-around'}}>{btn('play-back',()=>seek(-15),30)}{btn(status.playing?'pause-circle':'play-circle',()=>status.playing?player.pause():player.play(),58)}{btn('play-forward',()=>seek(15),30)}</View><View style={s.row}>{btn('speedometer-outline',()=>{let n=speed>=2?1:speed+.25;V(n);player.setPlaybackRate(n);})}{label(speed+'×',14)}{btn('moon-outline',()=>Alert.alert('Sleep timer','Pause after…',[5,15,30,60].map(n=>({text:n+' min',onPress:()=>Z(n)})).concat([{text:'Cancel timer',onPress:()=>Z(null)}])))}{label(timer?timer+' min':'Sleep',14,C.muted)}</View></View>:<>
- <View style={{paddingHorizontal:20,paddingTop:18,paddingBottom:12}}>{label('◉  EchoPlay',27,C.accent)}{label(tab,24)}</View>
- <ScrollView contentContainerStyle={{padding:20,paddingTop:4,gap:12}}>
- {tab==='Home'&&<><View style={s.hero}>{label('Listen your way',26)}{label('Your personal audio space',15,C.muted)}<Pressable style={s.action} onPress={()=>T('Search')}>{label('Explore YouTube',16,'#171126')}</Pressable></View><View style={s.row}>{label('Recent listening',20)}</View>{history.length?history.map(itemRow):label('Import an audio file to start listening.',15,C.muted)}<Pressable style={s.action} onPress={importAudio}>{label('Import audio',16,'#171126')}</Pressable></>}
- {tab==='Search'&&<><View style={s.row}><TextInput style={s.input} value={query} onChangeText={Q} placeholder="Search YouTube videos" placeholderTextColor={C.muted} onSubmitEditing={search}/>{btn('search',search)}</View><Text style={{color:C.muted}}>YouTube results open in the official app or browser.</Text>{busy?label('Searching…'):results.map(youtubeRow)}</>}
- {tab==='Library'&&<><Pressable style={s.action} onPress={importAudio}>{label('＋ Import audio',16,'#171126')}</Pressable>{library.length?library.map(itemRow):label('Your local audio library is empty.',15,C.muted)}</>}
- {tab==='History'&&<>{history.map(itemRow)}<Pressable onPress={()=>save('history',[],H)}>{label('Clear history',15,C.accent)}</Pressable></>}
- </ScrollView>
- {track&&<Pressable style={s.row} onPress={()=>F(true)}><Ionicons name="musical-notes" color={C.accent} size={24}/><View style={{flex:1}}><Text numberOfLines={1} style={{color:C.white}}>{track.title}</Text></View>{btn(status.playing?'pause':'play',()=>status.playing?player.pause():player.play())}</Pressable>}
- <View style={s.nav}>{[['Home','home-outline'],['Search','search-outline'],['Library','library-outline'],['History','time-outline']].map(([n,icon])=><Pressable key={n} onPress={()=>T(n)} style={{alignItems:'center',gap:3,padding:7}}><Ionicons name={icon} size={23} color={tab===n?C.accent:C.muted}/><Text style={{fontSize:11,color:tab===n?C.accent:C.muted}}>{n}</Text></Pressable>)}</View></>}
- </SafeAreaView>;
+
+const C = {
+  bg: '#090910', surface: '#12121D', surface2: '#191927', surface3: '#222235',
+  purple: '#A78BFA', purple2: '#7C3AED', pink: '#E879F9', text: '#F7F4FF',
+  muted: '#9290A8', line: 'rgba(255,255,255,0.08)', green: '#9BE7C4'
+};
+const API_KEY = "AIzaSyAHe93HIfZsnrtcf4g86Pby5m2tI_GGzIE";
+
+const formatTime = value => {
+  const n = Math.max(0, Math.floor(value || 0));
+  return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
+};
+
+function IconButton({ name, onPress, size = 22, color = C.text, style }) {
+  return <Pressable onPress={onPress} hitSlop={8} style={[styles.iconButton, style]}>
+    <Ionicons name={name} size={size} color={color} />
+  </Pressable>;
 }
-const s=StyleSheet.create({root:{flex:1,backgroundColor:C.bg},row:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:C.panel,borderRadius:16,padding:12},hero:{backgroundColor:'#30234e',borderRadius:24,padding:24,gap:12},action:{backgroundColor:C.accent,borderRadius:24,padding:12,alignSelf:'flex-start'},input:{flex:1,color:C.white,fontSize:16},nav:{flexDirection:'row',justifyContent:'space-around',backgroundColor:C.panel,padding:8,borderTopLeftRadius:20,borderTopRightRadius:20}});
+function Eyebrow({ children }) {
+  return <Text style={styles.eyebrow}>{children}</Text>;
+}
+function SectionTitle({ title, action, onAction }) {
+  return <View style={styles.sectionHeader}>
+    <Text style={styles.sectionTitle}>{title}</Text>
+    {action ? <Pressable onPress={onAction}><Text style={styles.sectionAction}>{action}</Text></Pressable> : null}
+  </View>;
+}
+function EmptyState({ icon, title, subtitle, action, onAction }) {
+  return <View style={styles.emptyState}>
+    <View style={styles.emptyIcon}><Ionicons name={icon} size={28} color={C.purple} /></View>
+    <Text style={styles.emptyTitle}>{title}</Text>
+    <Text style={styles.emptySubtitle}>{subtitle}</Text>
+    {action ? <Pressable onPress={onAction} style={styles.outlineButton}>
+      <Ionicons name="add" color={C.text} size={18} /><Text style={styles.outlineButtonText}>{action}</Text>
+    </Pressable> : null}
+  </View>;
+}
+
+export default function App() {
+  const [tab, setTab] = useState('Home');
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [library, setLibrary] = useState([]);
+  const [history, setHistory] = useState([]);
+  const [track, setTrack] = useState(null);
+  const [full, setFull] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const [timer, setTimer] = useState(null);
+  const player = useAudioPlayer(null, { updateInterval: 500 });
+  const status = useAudioPlayerStatus(player);
+  const pulse = useRef(new Animated.Value(0)).current;
+  const tabAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(console.warn);
+    AsyncStorage.multiGet(['library', 'history']).then(values => {
+      try {
+        setLibrary(JSON.parse(values[0][1] || '[]'));
+        setHistory(JSON.parse(values[1][1] || '[]'));
+      } catch (e) { console.warn('Could not restore listening data', e); }
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!timer) return;
+    const timeout = setTimeout(() => {
+      player.pause();
+      setTimer(null);
+      Alert.alert('Sleep timer', 'Playback has been paused.');
+    }, timer * 60000);
+    return () => clearTimeout(timeout);
+  }, [timer]);
+
+  useEffect(() => {
+    const animation = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 1, duration: 1500, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      Animated.timing(pulse, { toValue: 0, duration: 1500, easing: Easing.inOut(Easing.ease), useNativeDriver: true })
+    ]));
+    animation.start();
+    return () => animation.stop();
+  }, [pulse]);
+
+  const save = (key, value, setter) => {
+    setter(value);
+    AsyncStorage.setItem(key, JSON.stringify(value)).catch(console.warn);
+  };
+  const play = item => {
+    setTrack(item);
+    player.replace({ uri: item.uri });
+    player.setActiveForLockScreen(true, { title: item.title, artist: 'Your library' });
+    player.play();
+    save('history', [item, ...history.filter(x => x.uri !== item.uri)].slice(0, 50), setHistory);
+  };
+  const importAudio = async () => {
+    try {
+      const result = await Picker.getDocumentAsync({ type: 'audio/*', copyToCacheDirectory: true });
+      if (result.canceled) return;
+      const asset = result.assets[0];
+      const item = { title: asset.name, uri: asset.uri };
+      save('library', [item, ...library.filter(x => x.uri !== asset.uri)], setLibrary);
+      play(item);
+    } catch (error) { Alert.alert('Import failed', String(error)); }
+  };
+  const search = async () => {
+    if (query.trim().length < 2) {
+      Alert.alert('Search', 'Enter at least 2 characters to search.');
+      return;
+    }
+    if (!API_KEY) {
+      Alert.alert('API key required', 'Add your YouTube API key before searching.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=25&q=' +
+        encodeURIComponent(query.trim()) + '&key=' + encodeURIComponent(API_KEY);
+      const response = await fetch(url);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error?.message || 'Search failed');
+      setResults(data.items || []);
+    } catch (error) { Alert.alert('Search failed', String(error)); }
+    finally { setBusy(false); }
+  };
+  const openVideo = id => Linking.openURL('https://www.youtube.com/watch?v=' + id).catch(() => Alert.alert('Unable to open video'));
+  const seek = delta => player.seekTo(Math.max(0, Math.min(status.duration || 0, (status.currentTime || 0) + delta)));
+  const changeTab = next => {
+    setTab(next);
+    Animated.sequence([
+      Animated.timing(tabAnim, { toValue: 0.96, duration: 80, useNativeDriver: true }),
+      Animated.spring(tabAnim, { toValue: 1, speed: 20, bounciness: 5, useNativeDriver: true })
+    ]).start();
+  };
+  const togglePlayback = () => status.playing ? player.pause() : player.play();
+  const chooseTimer = () => Alert.alert('Sleep timer', 'Pause playback after', [
+    ...[5, 15, 30, 45, 60].map(n => ({ text: n + ' minutes', onPress: () => setTimer(n) })),
+    { text: 'Cancel timer', style: 'cancel' },
+    { text: 'Turn off timer', onPress: () => setTimer(null) }
+  ]);
+  const cycleSpeed = () => {
+    const next = speed >= 2 ? 1 : Math.round((speed + 0.25) * 100) / 100;
+    setSpeed(next);
+    player.setPlaybackRate(next);
+  };
+
+  const renderTrack = (item, index, compact = false) => (
+    <Pressable key={item.uri + index} onPress={() => play(item)} style={[styles.trackRow, compact && styles.trackRowCompact]}>
+      <View style={styles.trackArtwork}><Ionicons name="musical-note" size={21} color={C.purple} /></View>
+      <View style={styles.trackMeta}>
+        <Text numberOfLines={1} style={styles.trackTitle}>{item.title}</Text>
+        <Text style={styles.trackSubtitle}>Local audio · Your library</Text>
+      </View>
+      <IconButton name="play" color={C.purple} size={20} onPress={() => play(item)} />
+    </Pressable>
+  );
+
+  const renderYoutube = item => (
+    <Pressable key={item.id?.videoId} onPress={() => openVideo(item.id.videoId)} style={styles.youtubeRow}>
+      <Image source={{ uri: item.snippet.thumbnails?.medium?.url }} style={styles.youtubeThumb} />
+      <View style={styles.trackMeta}>
+        <Text numberOfLines={2} style={styles.trackTitle}>{item.snippet.title}</Text>
+        <Text numberOfLines={1} style={styles.trackSubtitle}>{item.snippet.channelTitle}</Text>
+      </View>
+      <Ionicons name="open-outline" color={C.muted} size={19} />
+    </Pressable>
+  );
+
+  const renderHome = () => (
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <View style={styles.welcomeRow}>
+        <View><Eyebrow>YOUR SOUND, YOUR SPACE</Eyebrow><Text style={styles.pageTitle}>Good vibes only.</Text></View>
+        <View style={styles.avatar}><Ionicons name="headset" size={21} color={C.purple} /></View>
+      </View>
+      <View style={styles.heroCard}>
+        <View style={styles.heroGlow} />
+        <View style={styles.heroTop}><View style={styles.liveDot} /><Text style={styles.heroTag}>MADE FOR YOUR MOMENTS</Text></View>
+        <Text style={styles.heroTitle}>Every mood.{ '\n' }Every moment.</Text>
+        <Text style={styles.heroCopy}>Find something worth listening to.</Text>
+        <Pressable style={styles.primaryButton} onPress={() => changeTab('Search')}>
+          <Text style={styles.primaryButtonText}>Explore music</Text><Ionicons name="arrow-forward" size={17} color="#160D27" />
+        </Pressable>
+        <View style={styles.heroDisc}><View style={styles.discInner}><Ionicons name="musical-notes" size={38} color="#E9DFFF" /></View></View>
+      </View>
+      <View style={styles.quickActions}>
+        <Pressable style={styles.quickCard} onPress={importAudio}>
+          <View style={[styles.quickIcon, { backgroundColor: 'rgba(167,139,250,0.16)' }]}><Ionicons name="cloud-upload-outline" size={22} color={C.purple} /></View>
+          <Text style={styles.quickTitle}>Import audio</Text><Text style={styles.quickCopy}>From your device</Text>
+        </Pressable>
+        <Pressable style={styles.quickCard} onPress={() => changeTab('Library')}>
+          <View style={[styles.quickIcon, { backgroundColor: 'rgba(232,121,249,0.13)' }]}><Ionicons name="albums-outline" size={22} color={C.pink} /></View>
+          <Text style={styles.quickTitle}>Your library</Text><Text style={styles.quickCopy}>{library.length} saved tracks</Text>
+        </Pressable>
+      </View>
+      <SectionTitle title="Recently played" action="See all" onAction={() => changeTab('History')} />
+      {history.length ? history.slice(0, 4).map((item, i) => renderTrack(item, i, true)) :
+        <EmptyState icon="radio-outline" title="Your soundtrack starts here" subtitle="Import an audio file and your recent listens will show up here." action="Import audio" onAction={importAudio} />}
+      <View style={styles.infoNote}><Ionicons name="information-circle-outline" size={17} color={C.muted} /><Text style={styles.infoText}>YouTube videos open in the official YouTube app or browser. Background audio is available for your imported local tracks.</Text></View>
+    </ScrollView>
+  );
+
+  const renderSearch = () => (
+    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scrollContent}>
+      <Eyebrow>FIND YOUR NEXT FAVOURITE</Eyebrow>
+      <Text style={styles.pageTitle}>Search</Text>
+      <Text style={styles.pageSubtitle}>Look up tracks, artists and mixes on YouTube.</Text>
+      <View style={styles.searchBox}>
+        <Ionicons name="search" color={C.purple} size={21} />
+        <TextInput value={query} onChangeText={setQuery} onSubmitEditing={search}
+          placeholder="What do you want to hear?" placeholderTextColor={C.muted}
+          returnKeyType="search" style={styles.searchInput} />
+        {query.length > 0 ? <IconButton name="close-circle" color={C.muted} onPress={() => { setQuery(''); setResults([]); }} /> : null}
+        <Pressable onPress={search} style={styles.searchSubmit}><Ionicons name="arrow-forward" color="#160D27" size={19} /></Pressable>
+      </View>
+      {busy ? <View style={styles.loading}><Ionicons name="musical-notes" size={24} color={C.purple} /><Text style={styles.loadingText}>Finding your sound…</Text></View> :
+        results.length ? <><SectionTitle title="Search results" /><Text style={styles.resultHint}>Tap a result to open it on YouTube.</Text>{results.map(renderYoutube)}</> :
+        <View style={styles.searchPrompt}><View style={styles.searchArt}><Ionicons name="sparkles" size={38} color={C.purple} /></View><Text style={styles.emptyTitle}>A world of music awaits</Text><Text style={styles.emptySubtitle}>Search YouTube to discover videos, live sessions and mixes.</Text></View>}
+    </ScrollView>
+  );
+
+  const renderLibrary = () => (
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <Eyebrow>ALL YOUR AUDIO IN ONE PLACE</Eyebrow><Text style={styles.pageTitle}>Your library</Text>
+      <View style={styles.librarySummary}>
+        <View><Text style={styles.summaryNumber}>{library.length}</Text><Text style={styles.summaryLabel}>SAVED TRACKS</Text></View>
+        <View style={styles.summaryDivider} />
+        <View><Text style={styles.summaryNumber}>{history.length}</Text><Text style={styles.summaryLabel}>RECENT PLAYS</Text></View>
+        <View style={styles.summaryDisc}><Ionicons name="disc-outline" size={35} color={C.purple} /></View>
+      </View>
+      <Pressable style={styles.importBanner} onPress={importAudio}>
+        <View style={styles.importIcon}><Ionicons name="add" color={C.text} size={24} /></View>
+        <View style={{ flex: 1 }}><Text style={styles.quickTitle}>Add your music</Text><Text style={styles.trackSubtitle}>Import audio files from your device</Text></View>
+        <Ionicons name="chevron-forward" color={C.muted} size={20} />
+      </Pressable>
+      <SectionTitle title="All tracks" />
+      {library.length ? library.map((item, i) => renderTrack(item, i)) :
+        <EmptyState icon="albums-outline" title="Your library is waiting" subtitle="Bring your favourite audio files together in one place." action="Import audio" onAction={importAudio} />}
+    </ScrollView>
+  );
+
+  const renderHistory = () => (
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <Eyebrow>BACK TO THE GOOD PARTS</Eyebrow>
+      <View style={styles.historyHeading}><View><Text style={styles.pageTitle}>Listening history</Text><Text style={styles.pageSubtitle}>{history.length} recently played tracks</Text></View>
+        {history.length > 0 ? <IconButton name="trash-outline" color={C.muted} onPress={() => Alert.alert('Clear history?', 'This will remove your listening history.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Clear', style: 'destructive', onPress: () => save('history', [], setHistory) }])} /> : null}
+      </View>
+      {history.length ? history.map((item, i) => renderTrack(item, i)) :
+        <EmptyState icon="time-outline" title="Nothing played yet" subtitle="Your recently played audio will be collected here." action="Explore library" onAction={() => changeTab('Library')} />}
+    </ScrollView>
+  );
+
+  const renderPlayer = () => (
+    <View style={styles.playerScreen}>
+      <View style={styles.playerHeader}>
+        <IconButton name="chevron-down" size={26} onPress={() => setFull(false)} />
+        <View style={{ alignItems: 'center' }}><Eyebrow>NOW PLAYING</Eyebrow><Text style={styles.playerHeaderTitle}>From your library</Text></View>
+        <IconButton name="ellipsis-horizontal" onPress={() => chooseTimer()} />
+      </View>
+      <View style={styles.albumWrap}>
+        <Animated.View style={[styles.albumGlow, { opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.28, 0.65] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.08] }) }] }]} />
+        <View style={styles.albumArt}>
+          <View style={styles.albumRing}><View style={styles.albumCenter}><Ionicons name="musical-notes" size={62} color="#E8DFFF" /></View></View>
+          <View style={styles.albumSparkle}><Ionicons name="sparkles" color="#E8DFFF" size={20} /></View>
+        </View>
+      </View>
+      <View style={styles.playerTrackInfo}>
+        <View style={{ flex: 1 }}><Text numberOfLines={2} style={styles.playerTrackTitle}>{track?.title || 'Unknown track'}</Text><Text style={styles.playerTrackArtist}>LOCAL AUDIO · ECHOPLAY</Text></View>
+        <IconButton name="heart-outline" color={C.purple} size={25} onPress={() => Alert.alert('Your music', 'Favourite tracks are coming soon.')} />
+      </View>
+      <View style={styles.progressArea}>
+        <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${status.duration ? Math.min(100, (status.currentTime / status.duration) * 100) : 0}%` }]} /></View>
+        <View style={styles.timeLabels}><Text style={styles.timeText}>{formatTime(status.currentTime)}</Text><Text style={styles.timeText}>{formatTime(status.duration)}</Text></View>
+      </View>
+      <View style={styles.mainControls}>
+        <IconButton name="play-skip-back" size={25} color={C.muted} onPress={() => seek(-15)} />
+        <IconButton name="play-back" size={27} onPress={() => seek(-10)} />
+        <Pressable onPress={togglePlayback} style={styles.playButton}><Ionicons name={status.playing ? 'pause' : 'play'} size={31} color="#160D27" style={!status.playing ? { marginLeft: 4 } : null} /></Pressable>
+        <IconButton name="play-forward" size={27} onPress={() => seek(10)} />
+        <IconButton name="play-skip-forward" size={25} color={C.muted} onPress={() => seek(15)} />
+      </View>
+      <View style={styles.playerTools}>
+        <Pressable style={styles.toolChip} onPress={cycleSpeed}><Ionicons name="speedometer-outline" size={18} color={C.purple} /><Text style={styles.toolText}>{speed}× speed</Text></Pressable>
+        <Pressable style={styles.toolChip} onPress={chooseTimer}><Ionicons name="moon-outline" size={18} color={C.purple} /><Text style={styles.toolText}>{timer ? `${timer} min timer` : 'Sleep timer'}</Text></Pressable>
+      </View>
+      <Text style={styles.backgroundHint}><Ionicons name="lock-closed-outline" size={13} color={C.muted} />  Background playback enabled for local audio</Text>
+    </View>
+  );
+
+  const navItems = [
+    { name: 'Home', icon: 'home-outline', active: 'home' },
+    { name: 'Search', icon: 'search-outline', active: 'search' },
+    { name: 'Library', icon: 'albums-outline', active: 'albums' },
+    { name: 'History', icon: 'time-outline', active: 'time' }
+  ];
+
+  return (
+    <SafeAreaView style={styles.root}>
+      <StatusBar barStyle="light-content" backgroundColor={C.bg} />
+      {full && track ? renderPlayer() : <>
+        <View style={styles.topBar}>
+          <Pressable onPress={() => changeTab('Home')} style={styles.brand}>
+            <View style={styles.brandMark}><Ionicons name="musical-note" color="#160D27" size={18} /></View>
+            <Text style={styles.brandName}>echo<Text style={styles.brandAccent}>play</Text></Text>
+          </Pressable>
+          <Pressable style={styles.topAction} onPress={() => changeTab('Search')}><Ionicons name="search" color={C.text} size={19} /></Pressable>
+        </View>
+        <Animated.View style={{ flex: 1, opacity: tabAnim, transform: [{ scale: tabAnim }] }}>
+          {tab === 'Home' ? renderHome() : tab === 'Search' ? renderSearch() : tab === 'Library' ? renderLibrary() : renderHistory()}
+        </Animated.View>
+        {track ? <Pressable style={styles.miniPlayer} onPress={() => setFull(true)}>
+          <View style={styles.miniArtwork}><Ionicons name="musical-notes" color={C.purple} size={19} /></View>
+          <View style={styles.trackMeta}><Text numberOfLines={1} style={styles.miniTitle}>{track.title}</Text><Text style={styles.miniSubtitle}>Now playing · Local audio</Text></View>
+          <IconButton name={status.playing ? 'pause' : 'play'} size={22} onPress={togglePlayback} />
+          <IconButton name="chevron-up" color={C.muted} onPress={() => setFull(true)} />
+        </Pressable> : null}
+        <View style={styles.navDock}>
+          {navItems.map(item => {
+            const selected = tab === item.name;
+            return <Pressable key={item.name} onPress={() => changeTab(item.name)} style={[styles.navItem, selected && styles.navItemActive]}>
+              <Ionicons name={item.icon} size={20} color={selected ? C.text : C.muted} />
+              {selected ? <Text style={styles.navLabel}>{item.name}</Text> : null}
+            </Pressable>;
+          })}
+        </View>
+      </>}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: C.bg },
+  topBar: { height: 62, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  brandMark: { width: 31, height: 31, borderRadius: 11, backgroundColor: C.purple, alignItems: 'center', justifyContent: 'center' },
+  brandName: { color: C.text, fontSize: 21, fontWeight: '800', letterSpacing: -0.8 },
+  brandAccent: { color: C.purple },
+  topAction: { width: 39, height: 39, borderRadius: 14, backgroundColor: C.surface2, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.line },
+  scrollContent: { paddingHorizontal: 21, paddingTop: 14, paddingBottom: 28, gap: 17 },
+  welcomeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 },
+  eyebrow: { color: C.purple, fontSize: 10, fontWeight: '800', letterSpacing: 1.8 },
+  pageTitle: { color: C.text, fontSize: 29, fontWeight: '800', letterSpacing: -1.1, marginTop: 5 },
+  pageSubtitle: { color: C.muted, fontSize: 13, marginTop: 5, lineHeight: 19 },
+  avatar: { width: 43, height: 43, borderRadius: 16, backgroundColor: C.surface2, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
+  heroCard: { minHeight: 236, borderRadius: 27, padding: 22, backgroundColor: '#30204F', overflow: 'hidden', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(202,176,255,0.18)' },
+  heroGlow: { position: 'absolute', width: 210, height: 210, borderRadius: 105, backgroundColor: '#8B5CF6', opacity: 0.25, right: -45, top: -60 },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
+  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.green },
+  heroTag: { color: '#D9C9FF', fontSize: 9, fontWeight: '800', letterSpacing: 1.5 },
+  heroTitle: { color: '#FFF', fontSize: 31, lineHeight: 35, fontWeight: '800', letterSpacing: -1.1, maxWidth: '72%' },
+  heroCopy: { color: '#D3C4EC', fontSize: 12, marginTop: 9, marginBottom: 17 },
+  primaryButton: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#D7C4FF', paddingHorizontal: 16, paddingVertical: 11, borderRadius: 15, alignSelf: 'flex-start' },
+  primaryButtonText: { color: '#160D27', fontSize: 12, fontWeight: '800' },
+  heroDisc: { position: 'absolute', right: -22, bottom: -23, width: 165, height: 165, borderRadius: 83, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(13,8,27,0.28)' },
+  discInner: { width: 112, height: 112, borderRadius: 56, borderWidth: 17, borderColor: 'rgba(214,195,255,0.25)', backgroundColor: '#65439A', alignItems: 'center', justifyContent: 'center' },
+  quickActions: { flexDirection: 'row', gap: 11 },
+  quickCard: { flex: 1, minHeight: 116, backgroundColor: C.surface, borderRadius: 20, padding: 14, borderWidth: 1, borderColor: C.line },
+  quickIcon: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
+  quickTitle: { color: C.text, fontSize: 13, fontWeight: '700' },
+  quickCopy: { color: C.muted, fontSize: 11, marginTop: 4 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 5, marginBottom: -5 },
+  sectionTitle: { color: C.text, fontSize: 17, fontWeight: '750', letterSpacing: -0.3 },
+  sectionAction: { color: C.purple, fontSize: 12, fontWeight: '700' },
+  trackRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.surface, borderRadius: 17, padding: 11, borderWidth: 1, borderColor: C.line },
+  trackRowCompact: { backgroundColor: 'transparent', borderWidth: 0, borderBottomWidth: 1, borderBottomColor: C.line, borderRadius: 0, paddingHorizontal: 2 },
+  trackArtwork: { width: 45, height: 45, borderRadius: 13, backgroundColor: '#29203E', alignItems: 'center', justifyContent: 'center' },
+  trackMeta: { flex: 1, minWidth: 0 },
+  trackTitle: { color: C.text, fontSize: 13, fontWeight: '650' },
+  trackSubtitle: { color: C.muted, fontSize: 10, marginTop: 4 },
+  iconButton: { padding: 7, alignItems: 'center', justifyContent: 'center' },
+  infoNote: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', padding: 12, borderRadius: 14, backgroundColor: C.surface },
+  infoText: { color: C.muted, fontSize: 10, lineHeight: 15, flex: 1 },
+  emptyState: { alignItems: 'center', paddingHorizontal: 24, paddingVertical: 27, backgroundColor: C.surface, borderRadius: 21, borderWidth: 1, borderColor: C.line },
+  emptyIcon: { width: 58, height: 58, borderRadius: 20, backgroundColor: 'rgba(167,139,250,0.12)', alignItems: 'center', justifyContent: 'center', marginBottom: 13 },
+  emptyTitle: { color: C.text, fontSize: 15, fontWeight: '750', textAlign: 'center' },
+  emptySubtitle: { color: C.muted, fontSize: 11, lineHeight: 17, textAlign: 'center', marginTop: 6, maxWidth: 250 },
+  outlineButton: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 13, borderWidth: 1, borderColor: 'rgba(167,139,250,0.45)', paddingHorizontal: 13, paddingVertical: 9, marginTop: 16 },
+  outlineButtonText: { color: C.text, fontSize: 11, fontWeight: '700' },
+  searchBox: { minHeight: 57, borderRadius: 18, backgroundColor: C.surface2, borderWidth: 1, borderColor: 'rgba(167,139,250,0.32)', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, gap: 9 },
+  searchInput: { flex: 1, color: C.text, fontSize: 13, paddingVertical: 13 },
+  searchSubmit: { width: 35, height: 35, borderRadius: 12, backgroundColor: C.purple, alignItems: 'center', justifyContent: 'center' },
+  searchPrompt: { alignItems: 'center', paddingTop: 54, paddingHorizontal: 20 },
+  searchArt: { width: 94, height: 94, borderRadius: 32, backgroundColor: '#251B3A', alignItems: 'center', justifyContent: 'center', marginBottom: 20, borderWidth: 1, borderColor: 'rgba(167,139,250,0.25)' },
+  resultHint: { color: C.muted, fontSize: 11, marginTop: -7 },
+  youtubeRow: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line },
+  youtubeThumb: { width: 105, height: 62, borderRadius: 11, backgroundColor: C.surface2 },
+  loading: { alignItems: 'center', gap: 10, padding: 35 },
+  loadingText: { color: C.muted, fontSize: 12 },
+  librarySummary: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#241B39', borderRadius: 21, padding: 18, borderWidth: 1, borderColor: 'rgba(167,139,250,0.18)' },
+  summaryNumber: { color: C.text, fontSize: 26, fontWeight: '800' },
+  summaryLabel: { color: '#C5B5E6', fontSize: 9, letterSpacing: 1.2, marginTop: 3, fontWeight: '700' },
+  summaryDivider: { height: 39, width: 1, backgroundColor: 'rgba(255,255,255,0.14)', marginHorizontal: 22 },
+  summaryDisc: { marginLeft: 'auto', width: 51, height: 51, borderRadius: 18, backgroundColor: 'rgba(167,139,250,0.14)', alignItems: 'center', justifyContent: 'center' },
+  importBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.surface, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: C.line },
+  importIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#65439A', alignItems: 'center', justifyContent: 'center' },
+  historyHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  miniPlayer: { flexDirection: 'row', alignItems: 'center', gap: 9, marginHorizontal: 13, marginBottom: 10, padding: 9, backgroundColor: '#242039', borderRadius: 17, borderWidth: 1, borderColor: 'rgba(167,139,250,0.28)' },
+  miniArtwork: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#3B2C5D', alignItems: 'center', justifyContent: 'center' },
+  miniTitle: { color: C.text, fontSize: 11, fontWeight: '700' },
+  miniSubtitle: { color: C.purple, fontSize: 9, marginTop: 3 },
+  navDock: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', justifyContent: 'space-around', backgroundColor: '#191724', borderRadius: 23, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', padding: 6, paddingHorizontal: 10, marginHorizontal: 22, marginTop: 2, marginBottom: Platform.OS === 'android' ? 9 : 5, minHeight: 57, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 15, shadowOffset: { width: 0, height: 5 }, elevation: 12 },
+  navItem: { flex: 1, minWidth: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 10, paddingHorizontal: 10, borderRadius: 17 },
+  navItemActive: { backgroundColor: '#6D4AA3' },
+  navLabel: { color: C.text, fontSize: 11, fontWeight: '750' },
+  playerScreen: { flex: 1, paddingHorizontal: 25, paddingTop: 14, paddingBottom: 20, justifyContent: 'space-between' },
+  playerHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  playerHeaderTitle: { color: C.text, fontSize: 12, fontWeight: '700', marginTop: 4 },
+  albumWrap: { alignSelf: 'center', width: 270, height: 270, alignItems: 'center', justifyContent: 'center', marginVertical: 10 },
+  albumGlow: { position: 'absolute', width: 250, height: 250, borderRadius: 125, backgroundColor: '#7545B8' },
+  albumArt: { width: 224, height: 224, borderRadius: 36, backgroundColor: '#38265C', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-5deg' }], borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
+  albumRing: { width: 152, height: 152, borderRadius: 76, borderWidth: 2, borderColor: 'rgba(235,220,255,0.45)', alignItems: 'center', justifyContent: 'center' },
+  albumCenter: { width: 112, height: 112, borderRadius: 56, backgroundColor: '#7653A8', alignItems: 'center', justifyContent: 'center' },
+  albumSparkle: { position: 'absolute', top: 25, right: 25 },
+  playerTrackInfo: { flexDirection: 'row', alignItems: 'center', gap: 15, marginTop: 2 },
+  playerTrackTitle: { color: C.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.4 },
+  playerTrackArtist: { color: C.purple, fontSize: 9, letterSpacing: 1.4, fontWeight: '800', marginTop: 7 },
+  progressArea: { marginTop: 9 },
+  progressTrack: { height: 5, borderRadius: 3, backgroundColor: '#343144', overflow: 'hidden' },
+  progressFill: { height: 5, borderRadius: 3, backgroundColor: C.purple },
+  timeLabels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
+  timeText: { color: C.muted, fontSize: 10, fontVariant: ['tabular-nums'] },
+  mainControls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: 3 },
+  playButton: { width: 67, height: 67, borderRadius: 24, backgroundColor: C.purple, alignItems: 'center', justifyContent: 'center', shadowColor: C.purple, shadowOpacity: 0.3, shadowRadius: 14, elevation: 8 },
+  playerTools: { flexDirection: 'row', justifyContent: 'center', gap: 12 },
+  toolChip: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: C.surface2, borderRadius: 14, paddingHorizontal: 13, paddingVertical: 10, borderWidth: 1, borderColor: C.line },
+  toolText: { color: C.text, fontSize: 10, fontWeight: '650' },
+  backgroundHint: { color: C.muted, fontSize: 10, textAlign: 'center' }
+});
