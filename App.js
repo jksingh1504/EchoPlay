@@ -5,7 +5,7 @@ import {useAudioPlayer,useAudioPlayerStatus,setAudioModeAsync} from 'expo-audio'
 import * as Picker from 'expo-document-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 const C={bg:'#101018',panel:'#1c1c29',accent:'#a78bfa',muted:'#a5a4b8',white:'#f7f5ff'};
-const key=process.env.EXPO_PUBLIC_YOUTUBE_API_KEY;
+const key="AIzaSyAHe93HIfZsnrtcf4g86Pby5m2tI_GGzIE";
 export default function App(){
  const [tab,T]=useState('Home'),[query,Q]=useState(''),[results,R]=useState([]),[busy,B]=useState(false),[library,L]=useState([]),[history,H]=useState([]),[track,S]=useState(null),[full,F]=useState(false),[speed,V]=useState(1),[timer,Z]=useState(null);
  const player=useAudioPlayer(null,{updateInterval:500}); const status=useAudioPlayerStatus(player);
