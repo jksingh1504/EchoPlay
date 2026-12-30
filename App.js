@@ -168,14 +168,14 @@ export default function App() {
   };
 
   const renderTrack = (item, index, compact = false) => (
-    <Pressable key={item.uri + index} onPress={() => play(item)} style={[styles.trackRow, compact && styles.trackRowCompact]}>
+    <GlassSurface key={item.uri + index} style={[styles.trackRow, compact && styles.trackRowCompact]} intensity={38}><Pressable onPress={() => play(item)} style={styles.glassCardPressable}>
       <View style={styles.trackArtwork}><Ionicons name="musical-note" size={21} color={C.purple} /></View>
       <View style={styles.trackMeta}>
         <Text numberOfLines={1} style={styles.trackTitle}>{item.title}</Text>
         <Text style={styles.trackSubtitle}>Local audio · Your library</Text>
       </View>
       <IconButton name="play" color={C.purple} size={20} onPress={() => play(item)} />
-    </Pressable>
+    </Pressable></GlassSurface>
   );
 
   const renderYoutube = item => (
@@ -206,14 +206,14 @@ export default function App() {
         <View style={styles.heroDisc}><View style={styles.discInner}><Ionicons name="musical-notes" size={38} color="#E9DFFF" /></View></View>
       </GlassSurface>
       <View style={styles.quickActions}>
-        <Pressable style={styles.quickCard} onPress={importAudio}>
+        <GlassSurface style={styles.quickCard} intensity={42}><Pressable style={styles.quickCardContent} onPress={importAudio}>
           <View style={[styles.quickIcon, { backgroundColor: 'rgba(167,139,250,0.16)' }]}><Ionicons name="cloud-upload-outline" size={22} color={C.purple} /></View>
           <Text style={styles.quickTitle}>Import audio</Text><Text style={styles.quickCopy}>From your device</Text>
-        </Pressable>
-        <Pressable style={styles.quickCard} onPress={() => changeTab('Library')}>
+        </Pressable></GlassSurface>
+        <GlassSurface style={styles.quickCard} intensity={42}><Pressable style={styles.quickCardContent} onPress={() => changeTab('Library')}>
           <View style={[styles.quickIcon, { backgroundColor: 'rgba(232,121,249,0.13)' }]}><Ionicons name="albums-outline" size={22} color={C.pink} /></View>
           <Text style={styles.quickTitle}>Your library</Text><Text style={styles.quickCopy}>{library.length} saved tracks</Text>
-        </Pressable>
+        </Pressable></GlassSurface>
       </View>
       <SectionTitle title="Recently played" action="See all" onAction={() => changeTab('History')} />
       {history.length ? history.slice(0, 4).map((item, i) => renderTrack(item, i, true)) :
@@ -365,6 +365,7 @@ const styles = StyleSheet.create({
   glassRefractionRim: { ...StyleSheet.absoluteFillObject, borderWidth: 6, borderColor: 'rgba(255,255,255,0.075)', borderRadius: 22 },
   glassTopHighlight: { position: 'absolute', top: 0, left: 18, right: 18, height: 1, backgroundColor: 'rgba(255,255,255,0.42)' },
   glassCardPressable: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  quickCardContent: { flex: 1, justifyContent: 'center' },
   navDockContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', padding: 6, paddingHorizontal: 10, minHeight: 57 },
   topBar: { height: 62, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 9 },
@@ -397,7 +398,7 @@ const styles = StyleSheet.create({
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 5, marginBottom: -5 },
   sectionTitle: { color: C.text, fontSize: 17, fontWeight: '700', letterSpacing: -0.3 },
   sectionAction: { color: C.purple, fontSize: 12, fontWeight: '700' },
-  trackRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.surface, borderRadius: 17, padding: 11, borderWidth: 1, borderColor: C.line },
+  trackRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.045)', borderRadius: 17, padding: 11, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   trackRowCompact: { backgroundColor: 'transparent', borderWidth: 0, borderBottomWidth: 1, borderBottomColor: C.line, borderRadius: 0, paddingHorizontal: 2 },
   trackArtwork: { width: 45, height: 45, borderRadius: 13, backgroundColor: '#29203E', alignItems: 'center', justifyContent: 'center' },
   trackMeta: { flex: 1, minWidth: 0 },
