@@ -338,15 +338,19 @@ export default function App() {
       </View>
       {selectedVideo ? <WebView
         key={selectedVideo.id}
-        source={{ uri: `https://www.youtube-nocookie.com/embed/${selectedVideo.id}?autoplay=1&playsinline=1&controls=1&rel=0` }}
+        source={{
+          uri: `https://www.youtube.com/embed/${selectedVideo.id}?autoplay=1&playsinline=1&controls=1&rel=0&origin=https%3A%2F%2Fcom.echoplay.mobile`,
+          headers: { Referer: 'https://com.echoplay.mobile' }
+        }}
         style={styles.videoWebView}
         javaScriptEnabled
         domStorageEnabled
         allowsFullscreenVideo
+        allowsInlineMediaPlayback
         mediaPlaybackRequiresUserAction={false}
         setSupportMultipleWindows={false}
         originWhitelist={['https://*']}
-        onError={() => Alert.alert('Video unavailable', 'This video could not be embedded. The uploader may have disabled playback on other apps or websites.')}
+        onError={() => Alert.alert('Video unavailable', 'This video could not be embedded. Check your connection or whether the uploader allows embedding.')}
       /> : null}
       <View style={styles.videoNotice}>
         <Ionicons name="information-circle-outline" size={16} color={C.muted} />
