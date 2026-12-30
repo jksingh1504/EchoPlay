@@ -477,7 +477,7 @@ const styles = StyleSheet.create({
   miniArtwork: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#3B2C5D', alignItems: 'center', justifyContent: 'center' },
   miniTitle: { color: C.text, fontSize: 11, fontWeight: '700' },
   miniSubtitle: { color: C.purple, fontSize: 9, marginTop: 3 },
-  navDock: { alignSelf: 'center', width: '100%', borderRadius: 27, marginHorizontal: 16, marginTop: 2, marginBottom: 5, backgroundColor: 'rgba(29,24,42,0.97)', borderColor: 'rgba(223,211,255,0.18)', shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 15, shadowOffset: { width: 0, height: 5 }, elevation: 12 },
+  navDock: { alignSelf: 'stretch', borderRadius: 27, marginHorizontal: 16, marginTop: 2, marginBottom: 5, backgroundColor: 'rgba(29,24,42,0.97)', borderColor: 'rgba(223,211,255,0.18)', shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 15, shadowOffset: { width: 0, height: 5 }, elevation: 12 },
   navIndicator: { position: 'absolute', left: 6, top: 6, bottom: 6, borderRadius: 21, backgroundColor: 'rgba(142,103,220,0.48)', borderWidth: 1, borderColor: 'rgba(230,216,255,0.22)' },
   navItem: { flex: 1, minWidth: 0, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 8, borderRadius: 21, zIndex: 1 },
   navLabel: { color: C.text, fontSize: 10, fontWeight: '800' },
