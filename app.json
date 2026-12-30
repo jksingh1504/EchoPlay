@@ -1,0 +1,1 @@
+{"expo":{"name":"EchoPlay","slug":"echoplay","version":"1.0.0","orientation":"portrait","userInterfaceStyle":"dark","android":{"package":"com.echoplay.mobile"},"plugins":[["expo-audio",{"enableBackgroundPlayback":true}]]}}

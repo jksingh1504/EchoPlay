@@ -1,0 +1,37 @@
+import React,{useState,useEffect} from 'react';
+import {View,Text,TextInput,Pressable,ScrollView,Image,Alert,Linking,StyleSheet,SafeAreaView,StatusBar} from 'react-native';
+import {Ionicons} from '@expo/vector-icons';
+import {useAudioPlayer,useAudioPlayerStatus,setAudioModeAsync} from 'expo-audio';
+import * as Picker from 'expo-document-picker';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+const C={bg:'#101018',panel:'#1c1c29',accent:'#a78bfa',muted:'#a5a4b8',white:'#f7f5ff'};
+const key=process.env.EXPO_PUBLIC_YOUTUBE_API_KEY;
+export default function App(){
+ const [tab,T]=useState('Home'),[query,Q]=useState(''),[results,R]=useState([]),[busy,B]=useState(false),[library,L]=useState([]),[history,H]=useState([]),[track,S]=useState(null),[full,F]=useState(false),[speed,V]=useState(1),[timer,Z]=useState(null);
+ const player=useAudioPlayer(null,{updateInterval:500}); const status=useAudioPlayerStatus(player);
+ useEffect(()=>{setAudioModeAsync({playsInSilentMode:true,shouldPlayInBackground:true,interruptionMode:'doNotMix'}).catch(console.warn); AsyncStorage.multiGet(['library','history']).then(a=>{try{L(JSON.parse(a[0][1]||'[]'));H(JSON.parse(a[1][1]||'[]'));}catch{}});},[]);
+ useEffect(()=>{if(timer===null)return;const t=setTimeout(()=>{player.pause();Z(null);},timer*60000);return()=>clearTimeout(t);},[timer]);
+ const save=(name,list,set)=>{set(list);AsyncStorage.setItem(name,JSON.stringify(list));};
+ const play=(item)=>{S(item);player.replace({uri:item.uri});player.setActiveForLockScreen(true,{title:item.title,artist:'Local audio'});player.play();save('history',[item,...history.filter(x=>x.uri!==item.uri)].slice(0,50),H);};
+ const importAudio=async()=>{try{const r=await Picker.getDocumentAsync({type:'audio/*',copyToCacheDirectory:true});if(r.canceled)return;const a=r.assets[0];const item={title:a.name,uri:a.uri};save('library',[item,...library],L);play(item);}catch(e){Alert.alert('Import failed',String(e));}};
+ const search=async()=>{if(!query.trim())return;if(!key){Alert.alert('API key required','Add EXPO_PUBLIC_YOUTUBE_API_KEY to .env and restart Expo.');return;} B(true);try{const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=25&q='+encodeURIComponent(query)+'&key='+encodeURIComponent(key));const j=await r.json();if(!r.ok)throw Error(j.error?.message||'Search failed');R(j.items||[]);}catch(e){Alert.alert('Search failed',String(e));}finally{B(false);}};
+ const openVideo=(id)=>Linking.openURL('https://www.youtube.com/watch?v='+id);
+ const btn=(icon,fn,size=24)=> <Pressable onPress={fn} style={{padding:8}}><Ionicons name={icon} size={size} color={C.white}/></Pressable>;
+ const label=(s,size=16,color=C.white)=> <Text style={{fontSize:size,color,fontWeight:size>20?'700':'500'}}>{s}</Text>;
+ const itemRow=(x,i)=> <Pressable key={x.uri+i} onPress={()=>play(x)} style={s.row}><Ionicons name="musical-notes" size={25} color={C.accent}/><View style={{flex:1}}>{label(x.title)}</View>{btn('play',()=>play(x))}</Pressable>;
+ const youtubeRow=(x,i)=> <Pressable key={x.id?.videoId||i} onPress={()=>openVideo(x.id.videoId)} style={s.row}><Image source={{uri:x.snippet.thumbnails?.medium?.url}} style={{width:100,height:58,borderRadius:9}}/><View style={{flex:1}}><Text numberOfLines={2} style={{color:C.white,fontWeight:'600'}}>{x.snippet.title}</Text><Text style={{color:C.muted,fontSize:12}}>{x.snippet.channelTitle}</Text></View><Ionicons name="open-outline" color={C.muted} size={19}/></Pressable>;
+ const seek=(delta)=>player.seekTo(Math.max(0,Math.min(status.duration||0,(status.currentTime||0)+delta)));
+ return <SafeAreaView style={s.root}><StatusBar barStyle="light-content" backgroundColor={C.bg}/>
+ {full&&track?<View style={{flex:1,padding:24,justifyContent:'space-around'}}><View style={s.row}>{btn('chevron-down',()=>F(false))}{label('Now playing',22)}</View><View style={{height:260,borderRadius:28,backgroundColor:'#35275b',alignItems:'center',justifyContent:'center'}}><Ionicons name="musical-notes" size={90} color={C.accent}/></View>{label(track.title,26)}{label(Math.floor(status.currentTime||0)+'s / '+Math.floor(status.duration||0)+'s',14,C.muted)}<View style={{flexDirection:'row',justifyContent:'space-around'}}>{btn('play-back',()=>seek(-15),30)}{btn(status.playing?'pause-circle':'play-circle',()=>status.playing?player.pause():player.play(),58)}{btn('play-forward',()=>seek(15),30)}</View><View style={s.row}>{btn('speedometer-outline',()=>{let n=speed>=2?1:speed+.25;V(n);player.setPlaybackRate(n);})}{label(speed+'×',14)}{btn('moon-outline',()=>Alert.alert('Sleep timer','Pause after…',[5,15,30,60].map(n=>({text:n+' min',onPress:()=>Z(n)})).concat([{text:'Cancel timer',onPress:()=>Z(null)}])))}{label(timer?timer+' min':'Sleep',14,C.muted)}</View></View>:<>
+ <View style={{paddingHorizontal:20,paddingTop:18,paddingBottom:12}}>{label('◉  EchoPlay',27,C.accent)}{label(tab,24)}</View>
+ <ScrollView contentContainerStyle={{padding:20,paddingTop:4,gap:12}}>
+ {tab==='Home'&&<><View style={s.hero}>{label('Listen your way',26)}{label('Your personal audio space',15,C.muted)}<Pressable style={s.action} onPress={()=>T('Search')}>{label('Explore YouTube',16,'#171126')}</Pressable></View><View style={s.row}>{label('Recent listening',20)}</View>{history.length?history.map(itemRow):label('Import an audio file to start listening.',15,C.muted)}<Pressable style={s.action} onPress={importAudio}>{label('Import audio',16,'#171126')}</Pressable></>}
+ {tab==='Search'&&<><View style={s.row}><TextInput style={s.input} value={query} onChangeText={Q} placeholder="Search YouTube videos" placeholderTextColor={C.muted} onSubmitEditing={search}/>{btn('search',search)}</View><Text style={{color:C.muted}}>YouTube results open in the official app or browser.</Text>{busy?label('Searching…'):results.map(youtubeRow)}</>}
+ {tab==='Library'&&<><Pressable style={s.action} onPress={importAudio}>{label('＋ Import audio',16,'#171126')}</Pressable>{library.length?library.map(itemRow):label('Your local audio library is empty.',15,C.muted)}</>}
+ {tab==='History'&&<>{history.map(itemRow)}<Pressable onPress={()=>save('history',[],H)}>{label('Clear history',15,C.accent)}</Pressable></>}
+ </ScrollView>
+ {track&&<Pressable style={s.row} onPress={()=>F(true)}><Ionicons name="musical-notes" color={C.accent} size={24}/><View style={{flex:1}}><Text numberOfLines={1} style={{color:C.white}}>{track.title}</Text></View>{btn(status.playing?'pause':'play',()=>status.playing?player.pause():player.play())}</Pressable>}
+ <View style={s.nav}>{[['Home','home-outline'],['Search','search-outline'],['Library','library-outline'],['History','time-outline']].map(([n,icon])=><Pressable key={n} onPress={()=>T(n)} style={{alignItems:'center',gap:3,padding:7}}><Ionicons name={icon} size={23} color={tab===n?C.accent:C.muted}/><Text style={{fontSize:11,color:tab===n?C.accent:C.muted}}>{n}</Text></Pressable>)}</View></>}
+ </SafeAreaView>;
+}
+const s=StyleSheet.create({root:{flex:1,backgroundColor:C.bg},row:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:C.panel,borderRadius:16,padding:12},hero:{backgroundColor:'#30234e',borderRadius:24,padding:24,gap:12},action:{backgroundColor:C.accent,borderRadius:24,padding:12,alignSelf:'flex-start'},input:{flex:1,color:C.white,fontSize:16},nav:{flexDirection:'row',justifyContent:'space-around',backgroundColor:C.panel,padding:8,borderTopLeftRadius:20,borderTopRightRadius:20}});
